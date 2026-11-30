@@ -8,16 +8,22 @@
 
 Summary:	Translates PostScript/PDF graphics into other vector formats
 Name:		pstoedit
-Version:	4.02
+Version:	4.4
 Release:	1
 License:	GPLv2+
 Group:		Graphics
 Url:		https://www.pstoedit.net/pstoedit
-Source0:	https://sourceforge.net/projects/pstoedit/files/pstoedit/%{version}/%{name}-%{version}.tar.gz
+# Upstream git tag. The release tarball is no longer published on SourceForge.
+Source0:	https://github.com/woglu/pstoedit/archive/refs/tags/v%{version}.tar.gz#/%{name}-%{version}.tar.gz
 Source100:	%{name}.rpmlintrc
 Patch0:		pstoedit-fix-locating-ImageMagick.patch
+# 4.4 looks for HAVE_DLFCN_H, which configure no longer defines, then
+# includes the Windows direct.h on Linux. Plugin loading uses dirent.
+Patch1:		pstoedit-4.4-dirent.patch
 BuildRequires:	autoconf
 BuildRequires:	automake
+BuildRequires:	autoconf-archive
+# autoreconf --install still runs libtoolize for LT_INIT.
 BuildRequires:	libtool-base
 BuildRequires:	slibtool
 BuildRequires:	bison
@@ -89,8 +95,8 @@ vector graphics converter
 %package -n	%{devname}
 Summary:	Development libraries and header files for pstoedit development
 Group:		Development/C
-Provides:	%{name}-devel = %{version}-%{release}
-Requires:	%{libname} = %{version}-%{release}
+Provides:	%{name}-devel = %{EVRD}
+Requires:	%{libname} = %{EVRD}
 Conflicts:	%{_lib}pstoedit0 < 3.62-3
 
 %description -n	%{devname}
@@ -100,8 +106,13 @@ additional package isn't necessary if you simply want to use pstoedit.
 
 %prep
 %autosetup -p1
-sed -i -e 's,qmake6,qmake-qt6,g' configure* QT/PstoeditQtGui/Make*
-%configure
+# Cooker Qt's qmake is qmake-qt6. Do this before autoreconf so the
+# generated configure looks for that name.
+sed -i -e 's,qmake6,qmake-qt6,g' configure.ac QT/PstoeditQtGui/Makefile.am
+sh ./autogen.sh
+# The git tag does not ship the generated manual. A full TeX rebuild
+# is not required; latex2man writes the man page after the binary exists.
+%configure --disable-docs
 
 %build
 %make_build
@@ -110,6 +121,17 @@ cd QT/PstoeditQtGui
 %make_build GUI || :
 sed -i -e 's,\.\./\.\./\.\./,../../,g' Makefile.qt
 %make_build -f Makefile.qt
+
+# Man page only. latex2man does not need TeX for the -M output.
+# version.tex comes from configure; the help fragments come from the binary.
+# The Qt GUI build above leaves the shell in QT/PstoeditQtGui.
+(
+	cd %{_builddir}/%{name}-%{version}/doc
+	../src/pstoedit -doculong | grep -v "DLL interface" > generalhelplong.tex
+	../src/pstoedit -docushort | grep -v "DLL interface" > generalhelpshort.tex
+	../src/pstoedit -dumphelp | grep -v "DLL interface" | sed -e 's/_/\\_/g' -e 's/>=/$>=$ /g' > driverhelp.tex
+	perl -I. latex2man.local -t pstoedit.trans -M pstoedit.tex pstoedit.1
+)
 
 %install
 %make_install
@@ -123,8 +145,8 @@ for size in 16 22 24 32 44 48 64 72 96 128; do
 done
 
 %files
-%doc doc/changelog.htm doc/pstoedit.htm doc/readme.txt
-%doc readme.install examples
+%doc doc/changelog.htm README.md doc/pstoedit.linux.prerequisites.md
+%doc examples
 %{_bindir}/pstoedit
 %{_datadir}/pstoedit
 %{_mandir}/man1/*.1*
@@ -138,12 +160,10 @@ done
 %{_libdir}/pstoedit/libp2edrvpptx.so
 
 %files -n %{devname}
-%doc doc/pstoedit.htm
 %doc %{_docdir}/pstoedit
 %{_includedir}/pstoedit
 %{_libdir}/*.so
 %{_libdir}/pkgconfig/*.pc
-%{_datadir}/aclocal/*.m4
 
 %files gui
 %{_bindir}/PstoeditQtGui
