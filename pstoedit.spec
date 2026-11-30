@@ -23,6 +23,7 @@ Patch1:		pstoedit-4.4-dirent.patch
 BuildRequires:	autoconf
 BuildRequires:	automake
 BuildRequires:	autoconf-archive
+BuildRequires:	make
 # autoreconf --install still runs libtoolize for LT_INIT.
 BuildRequires:	libtool-base
 BuildRequires:	slibtool
