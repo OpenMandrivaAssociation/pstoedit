@@ -9,10 +9,10 @@
 Summary:	Translates PostScript/PDF graphics into other vector formats
 Name:		pstoedit
 Version:	4.4
-Release:	1
+Release:	2
 License:	GPLv2+
 Group:		Graphics
-Url:		https://www.pstoedit.net/pstoedit
+Url:		https://github.com/woglu/pstoedit
 # Upstream git tag. The release tarball is no longer published on SourceForge.
 Source0:	https://github.com/woglu/pstoedit/archive/refs/tags/v%{version}.tar.gz#/%{name}-%{version}.tar.gz
 Source100:	%{name}.rpmlintrc
