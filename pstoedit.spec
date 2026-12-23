@@ -24,7 +24,8 @@ BuildRequires:	autoconf
 BuildRequires:	automake
 BuildRequires:	autoconf-archive
 BuildRequires:	make
-# Cooker autoreconf runs slibtoolize, and the generated makefiles call slibtool.
+# Cooker autoreconf runs slibtoolize. LT_INIT comes from slibtool.m4,
+# which lives in /usr/share/slibtool and is not on aclocal's default path.
 BuildRequires:	slibtool
 BuildRequires:	bison
 BuildRequires:	ghostscript
@@ -109,6 +110,8 @@ additional package isn't necessary if you simply want to use pstoedit.
 # Cooker Qt's qmake is qmake-qt6. Do this before autoreconf so the
 # generated configure looks for that name.
 sed -i -e 's,qmake6,qmake-qt6,g' configure.ac QT/PstoeditQtGui/Makefile.am
+# Without this, automake dies with "Libtool library used but 'LIBTOOL' is undefined".
+export ACLOCAL_PATH="/usr/share/slibtool${ACLOCAL_PATH:+:$ACLOCAL_PATH}"
 sh ./autogen.sh
 # The git tag does not ship the generated manual. A full TeX rebuild
 # is not required; latex2man writes the man page after the binary exists.
