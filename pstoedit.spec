@@ -8,8 +8,8 @@
 
 Summary:	Translates PostScript/PDF graphics into other vector formats
 Name:		pstoedit
-Version:	4.4
-Release:	2
+Version:	4.5
+Release:	1
 License:	GPLv2+
 Group:		Graphics
 Url:		https://github.com/woglu/pstoedit
@@ -17,15 +17,14 @@ Url:		https://github.com/woglu/pstoedit
 Source0:	https://github.com/woglu/pstoedit/archive/refs/tags/v%{version}.tar.gz#/%{name}-%{version}.tar.gz
 Source100:	%{name}.rpmlintrc
 Patch0:		pstoedit-fix-locating-ImageMagick.patch
-# 4.4 looks for HAVE_DLFCN_H, which configure no longer defines, then
+# 4.5 looks for HAVE_DLFCN_H, which configure no longer defines, then
 # includes the Windows direct.h on Linux. Plugin loading uses dirent.
 Patch1:		pstoedit-4.4-dirent.patch
 BuildRequires:	autoconf
 BuildRequires:	automake
 BuildRequires:	autoconf-archive
 BuildRequires:	make
-# autoreconf --install still runs libtoolize for LT_INIT.
-BuildRequires:	libtool-base
+# Cooker autoreconf runs slibtoolize, and the generated makefiles call slibtool.
 BuildRequires:	slibtool
 BuildRequires:	bison
 BuildRequires:	ghostscript
